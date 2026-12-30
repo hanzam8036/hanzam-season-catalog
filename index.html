@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>半ざむ 季節商品カタログ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f3f4f6; }
+    .soldout-overlay { background: rgba(17, 24, 39, 0.65); backdrop-filter: blur(1px); }
+    .restock-overlay { background: rgba(120, 53, 15, 0.55); backdrop-filter: blur(1px); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="pb-20">
+
+  <!-- ヘッダー -->
+  <header class="bg-slate-800 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+      <div>
+        <h1 class="text-lg font-bold tracking-wide"><i class="fa-solid fa-layer-group text-sky-400 mr-2"></i>季節商品 卸カタログ</h1>
+        <p class="text-xs text-slate-300">閲覧専用カタログ（最新在庫・卸価格）</p>
+      </div>
+    </div>
+
+    <!-- 季節カテゴリタブ -->
+    <div class="bg-slate-900 px-4 pt-2 border-b border-slate-700">
+      <div class="max-w-6xl mx-auto flex gap-1.5 overflow-x-auto no-scrollbar text-xs font-bold">
+        <button onclick="setCategory('ALL')" id="cat-ALL" class="cat-btn px-3.5 py-2 rounded-t-lg bg-slate-700 text-white border-b-2 border-sky-400 whitespace-nowrap">すべて</button>
+        <button onclick="setCategory('秋冬物')" id="cat-秋冬物" class="cat-btn px-3.5 py-2 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">❄️ 秋冬物</button>
+        <button onclick="setCategory('春夏物')" id="cat-春夏物" class="cat-btn px-3.5 py-2 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">☀️ 春夏物</button>
+        <button onclick="setCategory('オールシーズン')" id="cat-オールシーズン" class="cat-btn px-3.5 py-2 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🔄 オールシーズン</button>
+        <button onclick="setCategory('スポット・特価')" id="cat-スポット・特価" class="cat-btn px-3.5 py-2 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🔥 スポット・特価</button>
+      </div>
+    </div>
+
+    <!-- 検索＆ステータスフィルターバー -->
+    <div class="bg-slate-700 px-4 py-2.5">
+      <div class="max-w-6xl mx-auto flex flex-col sm:flex-row gap-2">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+          <input type="text" id="searchInput" oninput="renderProducts()" placeholder="商品名・カラー・スペック・条件で検索..."
+            class="w-full pl-9 pr-3 py-1.5 rounded-md text-sm text-gray-800 bg-white focus:outline-none">
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar text-xs font-bold">
+          <button onclick="setFilter('ALL')" id="filter-ALL" class="filter-btn px-3 py-1.5 rounded-md bg-sky-500 text-white whitespace-nowrap">全ステータス</button>
+          <button onclick="setFilter('ACTIVE')" id="filter-ACTIVE" class="filter-btn px-3 py-1.5 rounded-md bg-slate-600 text-slate-200 whitespace-nowrap">販売中のみ</button>
+          <button onclick="setFilter('RESTOCK')" id="filter-RESTOCK" class="filter-btn px-3 py-1.5 rounded-md bg-slate-600 text-slate-200 whitespace-nowrap">入荷待ち</button>
+          <button onclick="setFilter('ENDED')" id="filter-ENDED" class="filter-btn px-3 py-1.5 rounded-md bg-slate-600 text-slate-200 whitespace-nowrap">SOLD OUT/終了</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ローディング -->
+  <div id="loading" class="flex flex-col items-center justify-center py-20 text-slate-500">
+    <i class="fa-solid fa-circle-notch fa-spin text-3xl text-sky-500 mb-3"></i>
+    <p class="text-sm font-medium">商品データを読み込み中...</p>
+  </div>
+
+  <!-- 商品一覧グリッド -->
+  <main id="productGrid" class="max-w-6xl mx-auto px-4 pt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 hidden"></main>
+
+  <!-- 画像拡大モーダル -->
+  <div id="zoomModal" onclick="closeZoom()" class="fixed inset-0 bg-black/85 z-50 hidden flex flex-col items-center justify-center p-4">
+    <div class="max-w-3xl w-full flex flex-col items-center" onclick="event.stopPropagation()">
+      <div class="w-full flex justify-between items-center text-white mb-2 px-1">
+        <span id="zoomTitle" class="text-sm font-bold truncate pr-4"></span>
+        <button onclick="closeZoom()" class="bg-white/20 hover:bg-white/30 text-white rounded-full w-8 h-8 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <img id="zoomImage" src="" class="max-h-[80vh] w-auto max-w-full object-contain rounded-lg bg-white shadow-2xl">
+      <p class="text-xs text-slate-300 mt-2">画面タップで閉じます</p>
+    </div>
+  </div>
+
+  <script>
+    // ★ ここに GAS のウェブアプリURL（末尾に ?api=1 を付けたもの）を貼ってください
+    const GAS_API_URL = 'const GAS_API_URL = 'https://script.google.com/macros/s/〇〇〇/exec?api=1';
+';
+
+    let allProducts = [];
+    let currentCategory = 'ALL';
+    let currentFilter = 'ALL';
+    let selectedVariantByGroup = {};
+
+    function formatWholesalePrice(val) {
+      if (val === null || val === undefined || val === '') return '価格未設定';
+      const numStr = String(val).replace(/[^0-9]/g, '');
+      if (!numStr) return String(val);
+      return Number(numStr).toLocaleString('ja-JP') + '円（税抜き）';
+    }
+
+    window.onload = async () => {
+      try {
+        const res = await fetch(GAS_API_URL);
+        if (!res.ok) throw new Error('通信エラー');
+        allProducts = await res.json();
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('productGrid').classList.remove('hidden');
+        renderProducts();
+      } catch (err) {
+        document.getElementById('loading').innerHTML =
+          '<p class="text-sm text-rose-600 font-bold">データの読み込みに失敗しました。時間をおいて再度お試しください。</p>';
+      }
+    };
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.classList.remove('bg-slate-700', 'text-white', 'border-b-2', 'border-sky-400');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById('cat-' + cat);
+      activeBtn.classList.remove('text-slate-400');
+      activeBtn.classList.add('bg-slate-700', 'text-white', 'border-b-2', 'border-sky-400');
+      renderProducts();
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('bg-sky-500', 'text-white');
+        btn.classList.add('bg-slate-600', 'text-slate-200');
+      });
+      const activeBtn = document.getElementById('filter-' + filter);
+      activeBtn.classList.remove('bg-slate-600', 'text-slate-200');
+      activeBtn.classList.add('bg-sky-500', 'text-white');
+      renderProducts();
+    }
+
+    function getCategoryBadgeColor(cat) {
+      switch(cat) {
+        case '秋冬物': return 'bg-indigo-600';
+        case '春夏物': return 'bg-teal-600';
+        case 'オールシーズン': return 'bg-emerald-600';
+        case 'スポット・特価': return 'bg-amber-600';
+        default: return 'bg-slate-600';
+      }
+    }
+
+    function openZoom(url, title) {
+      if (!url) return;
+      document.getElementById('zoomImage').src = url;
+      document.getElementById('zoomTitle').innerText = title;
+      document.getElementById('zoomModal').classList.remove('hidden');
+    }
+
+    function closeZoom() {
+      document.getElementById('zoomModal').classList.add('hidden');
+      document.getElementById('zoomImage').src = '';
+    }
+
+    function selectVariant(groupKey, itemId) {
+      selectedVariantByGroup[groupKey] = String(itemId);
+      renderProducts();
+    }
+
+    function buildGroupedProducts(items) {
+      const groups = [];
+      const groupMap = {};
+      items.forEach(item => {
+        const groupKey = String(item.name || '').trim();
+        if (!groupMap[groupKey]) {
+          const groupObj = { groupKey: groupKey, variants: [item] };
+          groupMap[groupKey] = groupObj;
+          groups.push(groupObj);
+        } else {
+          groupMap[groupKey].variants.push(item);
+        }
+      });
+      return groups;
+    }
+
+    function renderProducts() {
+      const keyword = document.getElementById('searchInput').value.toLowerCase();
+      const grid = document.getElementById('productGrid');
+      grid.innerHTML = '';
+
+      const filteredItems = allProducts.filter(item => {
+        if (currentCategory !== 'ALL' && item.category !== currentCategory) return false;
+        if (currentFilter === 'ACTIVE' && item.status !== '販売中') return false;
+        if (currentFilter === 'RESTOCK' && item.status !== '入荷待ち') return false;
+        if (currentFilter === 'ENDED' && (item.status !== 'SOLD OUT' && item.status !== '販売終了')) return false;
+        const text = `${item.name} ${item.color || ''} ${item.spec || ''} ${item.notes || ''} ${item.category} ${item.status}`.toLowerCase();
+        return text.includes(keyword);
+      });
+
+      const groups = buildGroupedProducts(filteredItems);
+
+      if (groups.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center py-12 text-slate-400 text-sm">該当する商品がありません</div>';
+        return;
+      }
+
+      groups.forEach(group => {
+        const variants = group.variants;
+        const savedSelectedId = selectedVariantByGroup[group.groupKey];
+        let activeItem = variants.find(v => String(v.id) === String(savedSelectedId));
+        if (!activeItem) {
+          activeItem = variants.find(v => v.status === '販売中') || variants.find(v => v.status === '入荷待ち') || variants[0];
+          selectedVariantByGroup[group.groupKey] = String(activeItem.id);
+        }
+
+        const isEnded = activeItem.status === 'SOLD OUT' || activeItem.status === '販売終了';
+        const isRestock = activeItem.status === '入荷待ち';
+        const badgeColor = activeItem.status === 'SOLD OUT' ? 'bg-rose-600' : (isRestock ? 'bg-amber-500' : 'bg-slate-700');
+        const catColor = getCategoryBadgeColor(activeItem.category);
+        const formattedPrice = formatWholesalePrice(activeItem.price);
+        const displayTitle = activeItem.color ? `${activeItem.name}（${activeItem.color}）` : activeItem.name;
+
+        const imgHtml = activeItem.imageUrl 
+          ? `<div onclick="openZoom('${activeItem.imageUrl}', '${displayTitle.replace(/'/g, "\\'")}')" class="w-full h-52 sm:h-56 bg-slate-100 flex items-center justify-center p-2 cursor-zoom-in relative group">
+               <img src="${activeItem.imageUrl}" class="max-h-full max-w-full object-contain rounded" loading="lazy">
+               <span class="absolute bottom-2 right-2 bg-black/50 text-white text-[10px] px-2 py-0.5 rounded opacity-80 group-hover:opacity-100">
+                 <i class="fa-solid fa-magnifying-glass-plus mr-1"></i>拡大
+               </span>
+             </div>`
+          : `<div class="w-full h-40 bg-slate-100 flex flex-col items-center justify-center text-slate-400">
+               <i class="fa-regular fa-image text-2xl mb-1"></i><span class="text-xs">画像なし</span>
+             </div>`;
+
+        let overlayHtml = '';
+        if (isEnded) {
+          const expireLabel = activeItem.category === '秋冬物'
+            ? '3月末まで表示'
+            : (activeItem.category === '春夏物' ? '9月末まで表示' : '30日間表示');
+          overlayHtml = `
+            <div class="absolute inset-0 soldout-overlay flex flex-col items-center justify-center text-white p-2 pointer-events-none">
+              <span class="${badgeColor} px-4 py-1.5 rounded-full font-black text-base tracking-wider shadow-lg border border-white/30">
+                ${activeItem.status}
+              </span>
+              <span class="text-xs mt-1.5 text-slate-200">${activeItem.statusDate} 変更（${expireLabel}）</span>
+            </div>`;
+        } else if (isRestock) {
+          overlayHtml = `
+            <div class="absolute inset-0 restock-overlay flex flex-col items-center justify-center text-white p-2 pointer-events-none">
+              <span class="bg-amber-500 px-4 py-1.5 rounded-full font-black text-base tracking-wider shadow-lg border border-white/40">
+                <i class="fa-solid fa-truck-fast mr-1.5"></i>入荷待ち
+              </span>
+              ${activeItem.statusDate ? `<span class="text-xs mt-1.5 text-amber-100">${activeItem.statusDate} 更新</span>` : ''}
+            </div>`;
+        }
+
+        let colorSelectorHtml = '';
+        if (variants.length > 1) {
+          const safeGroupKey = group.groupKey.replace(/'/g, "\\'");
+          const buttonsHtml = variants.map((v, idx) => {
+            const isSelected = String(v.id) === String(activeItem.id);
+            const vEnded = v.status === 'SOLD OUT' || v.status === '販売終了';
+            const vRestock = v.status === '入荷待ち';
+            const label = v.color || `バリエーション${idx + 1}`;
+            const statusTag = vEnded ? ' [完]' : (vRestock ? ' [入]' : '');
+
+            if (isSelected) {
+              return `<button type="button" onclick="selectVariant('${safeGroupKey}', '${v.id}')"
+                class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-purple-600 text-white shadow-sm ring-2 ring-purple-300 transition">
+                ${label}${statusTag}
+              </button>`;
+            } else {
+              const btnStyle = vEnded
+                ? 'bg-slate-100 text-slate-400 line-through border border-slate-200'
+                : (vRestock ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300' : 'bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200');
+              return `<button type="button" onclick="selectVariant('${safeGroupKey}', '${v.id}')"
+                class="px-2.5 py-1 rounded-md text-xs font-bold ${btnStyle} transition">
+                ${label}${statusTag}
+              </button>`;
+            }
+          }).join('');
+
+          colorSelectorHtml = `
+            <div class="mb-2.5 bg-purple-50/70 p-2 rounded-lg border border-purple-200">
+              <div class="text-[11px] font-bold text-purple-900 mb-1.5 flex items-center justify-between">
+                <span><i class="fa-solid fa-palette mr-1 text-purple-600"></i>カラー切替（全${variants.length}色）</span>
+                <span class="text-[10px] text-purple-700">タップで写真切替</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${buttonsHtml}</div>
+            </div>`;
+        } else if (activeItem.color && activeItem.color.trim() !== '') {
+          colorSelectorHtml = `
+            <div class="mb-2 inline-flex items-center px-2.5 py-1 rounded-md text-xs font-extrabold bg-purple-50 text-purple-900 border border-purple-300">
+              <i class="fa-solid fa-palette mr-1.5 text-purple-600"></i>カラー：${activeItem.color}
+            </div>`;
+        }
+
+        const notesHtml = activeItem.notes && activeItem.notes.trim() !== '' ? `
+          <div class="text-xs text-amber-900 whitespace-pre-line bg-amber-50 p-2.5 rounded-lg border border-amber-200 mb-2.5"><span class="font-bold text-amber-800 block mb-0.5"><i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1"></i>条件・注意事項</span>${activeItem.notes}</div>` : '';
+
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col ${isEnded ? 'opacity-90' : ''}`;
+        card.innerHTML = `
+          <div class="relative border-b border-slate-100">
+            ${imgHtml}
+            ${overlayHtml}
+            <div class="absolute top-2 left-2 right-2 flex flex-wrap items-center gap-1 pointer-events-none">
+              <span class="${catColor} text-white text-xs px-2 py-0.5 rounded font-bold shadow-sm">${activeItem.category}</span>
+            </div>
+          </div>
+          <div class="p-4 flex-1 flex flex-col">
+            <h3 class="font-bold text-slate-800 text-base leading-snug mb-1.5">${activeItem.name}</h3>
+            <div class="text-xl font-extrabold text-rose-600 mb-1.5">${formattedPrice}</div>
+            ${colorSelectorHtml}
+            <p class="text-xs text-slate-600 whitespace-pre-line bg-slate-50 p-2.5 rounded-lg border border-slate-100 flex-1 mb-2.5">${activeItem.spec || 'スペック記載なし'}</p>
+            ${notesHtml}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+  </script>
+</body>
+</html>
